@@ -1,0 +1,122 @@
+HSL HISAB - SETUP (about 10 minutes)
+====================================
+
+IMPORTANT: this is a TEXT guide. Do NOT paste this file into Supabase.
+The only file you paste into Supabase is  database.sql
+
+
+STEP 1 - Create the database (Supabase)
+---------------------------------------
+1. supabase.com > New project (any name, any password, nearest region).
+2. Wait until the project is ready.
+3. Left menu > SQL Editor > New query.
+4. Open  database.sql  from this folder, copy EVERYTHING, paste, press Run.
+   You should see "Success. No rows returned".
+   (It is safe to run again if you are unsure.)
+
+
+STEP 2 - Create the login (Supabase)
+------------------------------------
+1. Authentication > Sign In / Providers > Email:
+   switch OFF "Confirm email" and Save.
+2. Authentication > Users > Add user > Create new user.
+   Type your email + a password, tick "Auto Confirm User", Create.
+   (Add a second user the same way for your partner.)
+
+
+STEP 3 - Connect the app
+------------------------
+1. Supabase > Project Settings > API.
+2. Copy "Project URL"  and the  "anon public"  key
+   (Sometimes called "Publishable key" in newer projects - use that one.
+    Never use the "service_role" / "secret" key.)
+3. Open  js/config.js  and replace
+      YOUR_SUPABASE_URL  and  YOUR_ANON_KEY
+   with those two values. Keep the quotes. Save.
+
+
+STEP 4 - Put it online (GitHub + Vercel)
+----------------------------------------
+1. github.com > New repository (name: hsl-hisab) > Add file > Upload files.
+   Drag ALL files and folders from this folder (index.html, css, js, img,
+   manifest.json, sw.js, icons ...). Commit.
+   Check that the  js  and  css  and  img  folders appear in the repo.
+2. vercel.com > Add New > Project > import the repository > Deploy.
+   (No settings needed. Project name must be lowercase, e.g. hsl-hisab.)
+3. Open the link Vercel gives you and sign in.
+
+
+STEP 5 - Install on the phone
+-----------------------------
+Chrome > open your Vercel link > menu (three dots) >
+"Install app" or "Install and create shortcut".
+It then opens full-screen like a normal app with the HSL icon.
+
+
+UPDATING LATER
+--------------
+Change a file on GitHub (or upload it again). Vercel redeploys by itself.
+Close and reopen the app once to get the new version.
+
+
+IF SOMETHING GOES WRONG
+-----------------------
+"App is not configured yet"      -> Step 3 not done / typo in js/config.js
+"Wrong email or password"        -> user not created, or wrong password (Step 2)
+"Database permission error"      -> run the WHOLE database.sql again (Step 1)
+"Tables not found"               -> run database.sql (Step 1)
+"Email not confirmed"            -> Step 2: Auto Confirm the user
+
+
+HOW THE MONEY IS CALCULATED
+---------------------------
+HSL Bank is a running balance, like a savings box for expenses.
+  + the "HSL Bank (Rs)" amount typed on each daily record goes IN
+  - the monthly expenses (rent, bills, salaries, miscellaneous...) come OUT
+  = what is left STAYS in HSL Bank and is carried to the next month.
+
+Profit to share = total sales - amounts put into HSL Bank
+Each partner's share = Profit to share / 2
+Hassan   = his full share
+Mubusher = his share - everything already sent to him online that month
+(Online transfers are NOT taken out of the day's sale.)
+
+Example December: HSL Bank in 250,000, expenses 150,000
+  -> 100,000 stays in HSL Bank. In January the new daily amounts are
+     added on top of that 100,000.
+If expenses are ever more than the HSL Bank balance, the balance shows
+negative (a shortfall) and is covered by the next amounts put in.
+
+
+MONTH CLOSING
+-------------
+Home tab -> "Close month" saves the final figures and locks the month.
+History tab -> Closed months -> tap a block to see the full breakdown.
+"Reopen this month" (inside the breakdown) unlocks it again.
+
+MERGED DAYS
+-----------
+Daily tab -> Add day -> tick "Merge several days" and choose the To date
+(example: 15 and 16 December as one record). Must stay inside one month.
+
+SCREENSHOTS (optional)
+----------------------
+Daily tab: when you enter an amount sent to Mubusher, a "Screenshot
+(optional)" button appears. Expenses: same button in Add expense.
+Photos are shrunk automatically and stored privately in Supabase
+(bucket "proofs", created by database.sql). Tap the gold "Screenshot"
+tag on a record to view it.
+
+CLUB RENOVATION
+---------------
+Renovation tab -> Add expenditure (what it was for, cost, date, notes).
+The tab shows the grand total, this month's total and a total for every
+month. Renovation money is separate: it does not change profit, shares
+or HSL Bank.
+
+UPDATING AN EXISTING INSTALLATION
+---------------------------------
+1. Supabase -> SQL Editor -> paste ALL of database.sql -> Run (safe to repeat)
+   (needed for screenshots, Renovation, and HSL Bank on closed months)
+2. Replace the files on GitHub with the new ones (Vercel redeploys itself)
+3. Close and reopen the app on the phone (once or twice)

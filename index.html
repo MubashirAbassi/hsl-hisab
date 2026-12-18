@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="HSL Hisab">
+  <title>HSL Hisab</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Splash (shown while we check for a saved login) -->
+<div id="splash">
+  <img class="splash-logo" src="img/logo.png" alt="Hazara Snooker Lounge">
+  <div class="spinner"></div>
+</div>
+
+<!-- Login -->
+<div id="login-screen" hidden>
+  <div class="login-wrap">
+    <img class="login-logo" src="img/logo.png" alt="Hazara Snooker Lounge">
+    <div class="login-card">
+      <h1 class="login-title">Welcome back</h1>
+      <p class="login-sub">Sign in to open the lounge accounts</p>
+      <form id="login-form" novalidate>
+        <label class="field">
+          <span class="field-label">Email</span>
+          <input id="login-email" class="input" type="email" inputmode="email"
+                 autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@example.com">
+        </label>
+        <label class="field">
+          <span class="field-label">Password</span>
+          <input id="login-pass" class="input" type="password"
+                 autocomplete="current-password" placeholder="Your password">
+        </label>
+        <div id="login-error" class="form-error" role="alert" hidden></div>
+        <button id="login-btn" class="btn btn-gold btn-block" type="submit">Sign in</button>
+      </form>
+    </div>
+    <p class="login-foot">Hazara Snooker Lounge &middot; The Ultimate Cue Experience</p>
+  </div>
+</div>
+
+<!-- App -->
+<div id="app" hidden>
+  <header class="app-header">
+    <img class="header-logo" src="img/logo.png" alt="Hazara Snooker Lounge">
+    <div class="header-right">
+      <div class="header-app">HISAB</div>
+      <div class="header-date" id="header-date"></div>
+    </div>
+  </header>
+
+  <div id="month-bar" class="month-bar">
+    <button class="round-btn" data-act="month-prev" aria-label="Previous month"></button>
+    <div class="month-label" id="month-label"></div>
+    <button class="round-btn" data-act="month-next" aria-label="Next month"></button>
+  </div>
+
+  <main id="main" class="main">
+    <section id="tab-dashboard" class="tab-pane" aria-live="polite"></section>
+    <section id="tab-daily"     class="tab-pane"></section>
+    <section id="tab-expenses"  class="tab-pane"></section>
+    <section id="tab-renovation" class="tab-pane"></section>
+    <section id="tab-history"   class="tab-pane"></section>
+    <section id="tab-settings"  class="tab-pane"></section>
+  </main>
+
+  <button id="fab" class="fab" data-act="fab" hidden></button>
+  <nav id="nav" class="bottom-nav" aria-label="Main"></nav>
+</div>
+
+<!-- Modal: daily record -->
+<div id="modal-daily" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dm-title">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <h2 id="dm-title" class="sheet-title">Add daily record</h2>
+      <button class="round-btn sm" data-close aria-label="Close">&times;</button>
+    </div>
+    <div class="sheet-body">
+      <label class="field">
+        <span id="dm-date-label" class="field-label">Date</span>
+        <input id="dm-date" class="input" type="date">
+      </label>
+      <label class="check">
+        <input id="dm-multi" type="checkbox">
+        <span><b>Merge several days</b><small>One record for 2 or more days (e.g. 15 and 16 together)</small></span>
+      </label>
+      <label class="field" id="dm-end-field" hidden>
+        <span class="field-label">To date</span>
+        <input id="dm-end" class="input" type="date">
+      </label>
+      <label class="field">
+        <span class="field-label" id="dm-sale-label">Total sale (Rs)</span>
+        <input id="dm-sale" class="input" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span class="field-label">HSL Bank (Rs)</span>
+          <input id="dm-exp" class="input" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
+        </label>
+        <label class="field">
+          <span class="field-label">Sent to Mubusher (Rs)</span>
+          <input id="dm-xfer" class="input" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
+        </label>
+      </div>
+      <label class="field" id="dm-method-field" hidden>
+        <span class="field-label">Transfer method</span>
+        <select id="dm-method" class="input">
+          <option value="easypaisa">Easypaisa</option>
+          <option value="nayapay">NayaPay</option>
+          <option value="jazzcash">JazzCash</option>
+          <option value="bank">Bank transfer</option>
+          <option value="cash">Cash</option>
+        </select>
+      </label>
+<div class="field" id="dm-proof-field" hidden>
+        <span class="field-label">Screenshot (optional)</span>
+        <label class="file-btn"><input id="dm-proof" type="file" accept="image/*"><span>Choose screenshot</span></label>
+        <div id="dm-proof-prev" class="proof-prev"></div>
+      </div>
+      <label class="field">
+        <span class="field-label">Notes (optional)</span>
+        <input id="dm-notes" class="input" type="text" maxlength="200" placeholder="Anything worth remembering">
+      </label>
+      <div id="dm-preview" class="preview"></div>
+      <div id="dm-error" class="form-error" role="alert" hidden></div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" data-close>Cancel</button>
+      <button id="dm-save" class="btn btn-gold" data-act="save-daily">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: expense -->
+<div id="modal-expense" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="em-title">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <h2 id="em-title" class="sheet-title">Add expense</h2>
+      <button class="round-btn sm" data-close aria-label="Close">&times;</button>
+    </div>
+    <div class="sheet-body">
+      <div class="hint" id="em-month-hint"></div>
+      <label class="field">
+        <span class="field-label">Category</span>
+        <select id="em-category" class="input"></select>
+      </label>
+      <label class="field" id="em-newcat-field" hidden>
+        <span class="field-label">New category name</span>
+        <input id="em-newcat" class="input" type="text" maxlength="60" placeholder="e.g. Water Bill">
+      </label>
+      <label class="field">
+        <span class="field-label">Amount (Rs)</span>
+        <input id="em-amount" class="input" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
+      </label>
+<div class="field" id="em-proof-field">
+        <span class="field-label">Screenshot (optional)</span>
+        <label class="file-btn"><input id="em-proof" type="file" accept="image/*"><span>Choose screenshot</span></label>
+        <div id="em-proof-prev" class="proof-prev"></div>
+      </div>
+      <label class="field">
+        <span class="field-label">Notes (optional)</span>
+        <input id="em-notes" class="input" type="text" maxlength="200" placeholder="Anything worth remembering">
+      </label>
+      <div id="em-error" class="form-error" role="alert" hidden></div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" data-close>Cancel</button>
+      <button id="em-save" class="btn btn-gold" data-act="save-expense">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: renovation expenditure -->
+<div id="modal-reno" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rm-title">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <h2 id="rm-title" class="sheet-title">Add expenditure</h2>
+      <button class="round-btn sm" data-close aria-label="Close">&times;</button>
+    </div>
+    <div class="sheet-body">
+      <label class="field">
+        <span class="field-label">What was it for?</span>
+        <input id="rm-title-input" class="input" type="text" maxlength="100" placeholder="e.g. Tiles, Paint, Carpenter">
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span class="field-label">Cost (Rs)</span>
+          <input id="rm-cost" class="input" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
+        </label>
+        <label class="field">
+          <span class="field-label">Date</span>
+          <input id="rm-date" class="input" type="date">
+        </label>
+      </div>
+      <label class="field">
+        <span class="field-label">Notes (optional)</span>
+        <input id="rm-notes" class="input" type="text" maxlength="200" placeholder="Shop, worker, anything worth remembering">
+      </label>
+      <div id="rm-error" class="form-error" role="alert" hidden></div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" data-close>Cancel</button>
+      <button id="rm-save" class="btn btn-gold" data-act="save-reno">Save</button>
+    </div>
+  </div>
+</div>
+<!-- Modal: screenshot viewer -->
+<div id="modal-proof" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pv-title">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <h2 id="pv-title" class="sheet-title">Screenshot</h2>
+      <button class="round-btn sm" data-close aria-label="Close">&times;</button>
+    </div>
+    <div class="sheet-body">
+      <div id="pv-msg" class="muted-note">Loading&hellip;</div>
+      <img id="pv-img" class="proof-full" alt="Screenshot" hidden>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" data-close>Close</button>
+    </div>
+  </div>
+</div>
+<!-- Modal: category -->
+<div id="modal-cat" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cm-title">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <h2 id="cm-title" class="sheet-title">Add category</h2>
+      <button class="round-btn sm" data-close aria-label="Close">&times;</button>
+    </div>
+    <div class="sheet-body">
+      <label class="field">
+        <span class="field-label">Category name</span>
+        <input id="cm-name" class="input" type="text" maxlength="60" placeholder="e.g. Club Rent">
+      </label>
+      <div id="cm-error" class="form-error" role="alert" hidden></div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" data-close>Cancel</button>
+      <button id="cm-save" class="btn btn-gold" data-act="save-cat">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: confirm -->
+<div id="modal-confirm" class="modal" hidden>
+  <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="cf-title">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <h2 id="cf-title" class="sheet-title">Are you sure?</h2>
+      <button class="round-btn sm" data-close aria-label="Close">&times;</button>
+    </div>
+    <div class="sheet-body">
+      <p id="cf-msg" class="confirm-msg"></p>
+      <div id="cf-error" class="form-error" role="alert" hidden></div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" data-close>Cancel</button>
+      <button id="cf-ok" class="btn btn-danger" data-act="confirm-ok">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+<script src="js/auth.js"></script>
+</body>
+</html>
