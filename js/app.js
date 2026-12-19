@@ -238,6 +238,13 @@ async function loadClosings() {
   return state.closed;
 }
 
+// short sentences for the notifications sent to the other accounts
+function dailyText(verb, r) {
+  const bank = Number(r.expense_amount) || 0, sent = Number(r.mubusher_transfer) || 0;
+  return `${verb} the daily record for ${rangeLong(r)}: sale ${money(r.total_sale)}` +
+    (bank > 0 ? `, HSL Bank ${money(bank)}` : '') + (sent > 0 ? `, sent to Mubusher ${money(sent)}` : '') + '.';
+}
+
 function guardOpen(month) {
   if (isClosed(month)) {
     toast(monthLabel(month) + ' is closed. Reopen it from History to make changes.', 'err');
@@ -745,8 +752,36 @@ async function buildRenovation() {
 }
 
 /* ---------- pane: settings ------------------------------- */
+async function pushCard() {
+  let status, on = false;
+  if (!Push.supported()) status = 'This browser cannot show notifications. On iPhone, first add the app to the Home Screen.';
+  else if (Push.permission() === 'denied') status = 'Notifications are blocked for this app. Allow them in the phone settings (Site settings), then come back.';
+  else {
+    try { on = !!(await pushSubscription()) && Push.permission() === 'granted'; } catch (e) { on = false; }
+    status = on ? 'On: this phone gets a message whenever someone else changes anything.' : 'Off: turn it on to get a message whenever someone else changes anything.';
+  }
+  const canToggle = Push.supported() && Push.permission() !== 'denied';
+  return `
+    <div class="section-title">Notifications</div>
+    <div class="card notif">
+      <div class="notif-status ${on ? 'on' : ''}">${esc(status)}</div>
+      <label class="field">
+        <span class="field-label">Your name (shown to the others)</span>
+        <input id="set-name" class="input" type="text" maxlength="30" value="${esc(Push.myName())}">
+      </label>
+      <div class="notif-btns">
+        ${canToggle ? (on
+          ? '<button class="btn btn-ghost btn-sm" data-act="push-off">Turn off</button>'
+          : '<button class="btn btn-gold btn-sm" data-act="push-on">Turn on notifications</button>') : ''}
+        <button class="btn btn-ghost btn-sm" data-act="save-name">Save name</button>
+        ${on ? '<button class="btn btn-ghost btn-sm" data-act="push-test">Send test</button>' : ''}
+      </div>
+      <div id="notif-msg" class="muted-note pad" hidden></div>
+    </div>`;
+}
+
 async function buildSettings() {
-  const cats = await getCategories();
+  const [cats, notifHtml] = await Promise.all([getCategories(), pushCard()]);
   state.cats = cats;
   const email = state.user && state.user.email ? state.user.email : '';
   return `
@@ -763,12 +798,14 @@ async function buildSettings() {
       </article>`).join('') + '</div>'
       : '<div class="card empty"><div class="empty-title">No categories yet</div><div class="empty-text">Tap <b>Add category</b> to create one.</div></div>'}
 
+    ${notifHtml}
+
     <div class="section-title">Account</div>
     <div class="card account">
       <div class="avatar">${esc((email || '?').charAt(0).toUpperCase())}</div>
       <div class="partner-main">
         <div class="partner-name">${esc(email || 'Signed in')}</div>
-        <div class="partner-sub">HSL Hisab &middot; v8</div>
+        <div class="partner-sub">HSL Hisab &middot; v9</div>
       </div>
       <button class="btn btn-ghost btn-sm" data-act="logout">${ic('logout')} Sign out</button>
     </div>`;
@@ -995,6 +1032,7 @@ async function saveDaily(btn) {
       if (oldProof && oldProof !== pr.path) removeProof(oldProof);
       closeModal();
       toast(editingId ? 'Record updated' : (endDate ? 'Merged record saved' : 'Record saved'));
+      notifyChange(dailyText(editingId ? 'edited' : 'added', rec));
       state.month = month;
       updateChrome();
       refresh();
@@ -1078,6 +1116,7 @@ async function saveExpense(btn) {
       if (oldReceipt && oldReceipt !== pr.path) removeProof(oldReceipt);
       closeModal();
       toast(editingId ? 'Expense updated' : 'Expense saved');
+      notifyChange(`${editingId ? 'edited' : 'added'} the expense ${catName}: ${money(amount)} (${monthLabel(month)})${payload.receipt ? ' with a screenshot' : ''}.`);
       refresh();
     } catch (e) { if (uploaded) removeProof(uploaded); formError('em-error', friendlyError(e)); }
   });
@@ -1101,6 +1140,7 @@ async function saveCat(btn) {
   if (state.cats.some(c => c.id !== editingId && c.name.toLowerCase() === name.toLowerCase())) {
     return formError('cm-error', 'That category already exists.');
   }
+  const oldCatName = (state.cats.find(c => c.id === editingId) || {}).name || '';
   await withBusy(btn, async () => {
     try {
       if (editingId) {
@@ -1112,6 +1152,7 @@ async function saveCat(btn) {
       }
       closeModal();
       toast(editingId ? 'Category renamed' : 'Category added');
+      notifyChange(editingId ? `renamed the category ${oldCatName} to ${name}.` : `added the category ${name}.`);
       refresh();
     } catch (e) { formError('cm-error', friendlyError(e)); }
   });
@@ -1147,6 +1188,7 @@ async function saveReno(btn) {
       else await addRenovation(rec);
       closeModal();
       toast(editingId ? 'Expenditure updated' : 'Expenditure saved');
+      notifyChange(`${editingId ? 'edited' : 'added'} the renovation expenditure ${title}: ${money(cost)} (${rangeLong({ date })}).`);
       refresh();
     } catch (e) { formError('rm-error', friendlyError(e)); }
   });
@@ -1189,6 +1231,7 @@ async function startClosing() {
       run: async () => {
         state.closed[m] = await closeMonthNow(m);
         toast(monthLabel(m) + ' closed');
+        notifyChange(`closed ${monthLabel(m)}. Profit to share ${money(state.closed[m].net_remaining)}.`);
         state.histMonth = m;
         switchTab('history');
       }
@@ -1214,6 +1257,27 @@ const actions = {
   'edit-exp':    (id) => openExpense(id),
   'edit-cat':    (id) => openCat(id),
   'edit-reno':   (id) => openReno(id),
+  'push-on':  (id, btn) => withBusy(btn, async () => {
+    try { await enablePush(); toast('Notifications are on'); } catch (e) { toast(friendlyError(e), 'err'); }
+    refresh();
+  }),
+  'push-off': (id, btn) => withBusy(btn, async () => {
+    try { await disablePush(); toast('Notifications are off'); } catch (e) { toast(friendlyError(e), 'err'); }
+    refresh();
+  }),
+  'push-test': (id, btn) => withBusy(btn, async () => {
+    const msg = $('notif-msg');
+    try {
+      const r = await sendTestPush();
+      msg.textContent = r.total ? `Sent to ${r.sent} phone${r.sent === 1 ? '' : 's'}${r.failed ? ', ' + r.failed + ' failed' : ''}.` : 'No phones have notifications turned on yet.';
+    } catch (e) { msg.textContent = friendlyError(e); }
+    msg.hidden = false;
+  }),
+  'save-name': () => {
+    const v = $('set-name').value.trim();
+    if (!v) { toast('Enter your name', 'err'); return; }
+    Push.setName(v); toast('Name saved');
+  },
   'save-reno':   (id, btn) => saveReno(btn),
   'view-proof':  (id) => viewProof(id),
   'proof-remove': (id) => { const ps = proofState[id]; if (ps.blob) ps.blob = null; else ps.removed = true; $(id + '-proof').value = ''; renderProof(id); },
@@ -1239,6 +1303,7 @@ const actions = {
         delete state.closed[id];
         state.histMonth = null;
         toast(monthLabel(id) + ' reopened');
+        notifyChange(`reopened ${monthLabel(id)}.`);
         updateChrome();
         refresh();
       }
@@ -1252,7 +1317,7 @@ const actions = {
       title: isMulti(r) ? 'Delete these days?' : 'Delete this day?',
       msg: `The record for ${rangeLong(r)} (${money(r.total_sale)} sale) will be deleted. This cannot be undone.`,
       okLabel: 'Delete',
-      run: async () => { await deleteDailyRecord(id); removeProof(r.transfer_proof); toast('Record deleted'); refresh(); }
+      run: async () => { await deleteDailyRecord(id); removeProof(r.transfer_proof); toast('Record deleted'); notifyChange(dailyText('deleted', r)); refresh(); }
     });
   },
   'del-exp': (id) => {
@@ -1262,7 +1327,7 @@ const actions = {
       title: 'Delete this expense?',
       msg: `${i.category_name} (${money(i.amount)}) will be deleted. This cannot be undone.`,
       okLabel: 'Delete',
-      run: async () => { await deleteExpenseItem(id); removeProof(i.receipt); toast('Expense deleted'); refresh(); }
+      run: async () => { await deleteExpenseItem(id); removeProof(i.receipt); toast('Expense deleted'); notifyChange(`deleted the expense ${i.category_name}: ${money(i.amount)} (${monthLabel(i.month)}).`); refresh(); }
     });
   },
   'del-reno': (id) => {
@@ -1271,7 +1336,7 @@ const actions = {
       title: 'Delete this expenditure?',
       msg: `${r.title} (${money(r.cost)}) will be deleted. This cannot be undone.`,
       okLabel: 'Delete',
-      run: async () => { await deleteRenovation(id); toast('Expenditure deleted'); refresh(); }
+      run: async () => { await deleteRenovation(id); toast('Expenditure deleted'); notifyChange(`deleted the renovation expenditure ${r.title}: ${money(r.cost)}.`); refresh(); }
     });
   },
   'del-cat': (id) => {
@@ -1280,7 +1345,7 @@ const actions = {
       title: 'Delete category?',
       msg: `"${c.name}" will be removed from the list. Expenses already saved with this name keep it.`,
       okLabel: 'Delete',
-      run: async () => { await deleteCategory(id); toast('Category deleted'); refresh(); }
+      run: async () => { await deleteCategory(id); toast('Category deleted'); notifyChange(`deleted the category ${c.name}.`); refresh(); }
     });
   },
   'copy-prev': async () => {
@@ -1299,6 +1364,7 @@ const actions = {
             amount: s.amount, notes: s.notes
           })));
           toast('Expenses copied');
+          notifyChange(`copied ${src.length} expense${src.length === 1 ? '' : 's'} from ${monthLabel(prev)} into ${monthLabel(state.month)}.`);
           refresh();
         }
       });

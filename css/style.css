@@ -453,3 +453,10 @@ select.input {
 #modal-proof .sheet-body { padding-top: 4px; }
 .bottom-nav .tab span { font-size: 10.5px; }
 @media (max-width: 360px) { .bottom-nav .tab span { font-size: 9.5px; letter-spacing: -.1px; } }
+
+/* notifications card */
+.notif { display: flex; flex-direction: column; gap: 12px; }
+.notif-status { font-size: 14px; color: var(--ink-2); line-height: 1.4; padding: 10px 12px; border-radius: 12px; background: #f6f3ea; }
+.notif-status.on { background: #eaf6ee; color: #1f6b3a; }
+.notif-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.notif .field { margin: 0; }

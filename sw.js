@@ -2,10 +2,10 @@
 // NETWORK FIRST: when online you always get the newest files, so a new
 // deployment shows up immediately. The cache is only a fallback for when
 // the phone is offline (the app shell opens; saved data still needs internet).
-const CACHE = 'hsl-hisab-v8';
+const CACHE = 'hsl-hisab-v9';
 const SHELL = [
   './', 'index.html', 'manifest.json', 'favicon.png',
-  'css/style.css', 'js/config.js', 'js/api.js', 'js/app.js', 'js/auth.js', 'img/logo.png'
+  'css/style.css', 'js/config.js', 'js/api.js', 'js/push.js', 'js/push-config.js', 'js/app.js', 'js/auth.js', 'img/logo.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -41,5 +41,28 @@ self.addEventListener('fetch', (event) => {
       .catch(() =>
         caches.match(req).then((hit) => hit || (req.mode === 'navigate' ? caches.match('index.html') : Response.error()))
       )
+  );
+});
+
+// ---- push notifications -------------------------------------
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; }
+  catch (e) { d = { body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(self.registration.showNotification(d.title || 'HSL Hisab', {
+    body: d.body || '',
+    icon: 'icon-192.png',
+    badge: 'favicon.png',
+    data: { url: d.url || './' }
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) { if ('focus' in c) return c.focus(); }
+      return self.clients.openWindow('./');
+    })
   );
 });

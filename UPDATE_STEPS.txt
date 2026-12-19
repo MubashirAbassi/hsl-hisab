@@ -1,0 +1,81 @@
+HSL HISAB - HOW TO UPDATE YOUR LIVE SYSTEM (v9)
+================================================
+You do NOT rebuild anything. You only: (A) run one SQL file, (B) replace
+files on GitHub, (C) switch on notifications once. Vercel updates itself.
+
+
+A. DATABASE (Supabase)  - 2 minutes
+-----------------------------------
+1. Supabase -> SQL Editor -> New query.
+2. Open the file UPDATE_DATABASE.sql (in this folder), copy ALL of it,
+   paste, press Run. "Success" is all you need to see.
+   - Your records are NOT touched. Safe to run again.
+   - If it says "read-only transaction", put this line at the very top
+     of the same query and run again:
+        set default_transaction_read_only = off;
+
+
+B. FILES (GitHub -> Vercel)  - 5 minutes
+----------------------------------------
+Keep YOUR js/config.js. It holds your Supabase URL and key. Do not
+replace it with the one from the zip.
+
+Using the GitHub website:
+1. Unzip HSL_Hisab_v9.zip on your computer.
+2. Open your repo on github.com -> "Add file" -> "Upload files".
+3. Drag in EVERYTHING from the unzipped hsl-hisab folder EXCEPT
+   js/config.js  (and except edge-function-notify.ts, which is not used
+   by the website - it is only for step C).
+   Folders: drag the css, js and img folders too. GitHub keeps the folder
+   names. If it asks about config.js, you did not upload it - good.
+   New files you will see: js/push.js, js/push-config.js.
+4. At the bottom write a message like "Update v9" -> "Commit changes".
+5. Vercel notices by itself and deploys in about a minute
+   (vercel.com -> your project -> Deployments -> wait for "Ready").
+
+Using VS Code instead:
+1. Copy the new files into your repo folder (not js/config.js).
+2. Source Control -> write message -> Commit -> Sync Changes.
+
+On the phone: close the app completely and open it again (twice if the
+old screen shows). That is all - no reinstall.
+
+
+C. NOTIFICATIONS (one time)  - 10 minutes
+-----------------------------------------
+Why: the app tells a small Supabase function about every change, and
+that function sends the push messages. The function needs 3 secrets.
+
+1. Supabase -> left menu "Edge Functions" -> "Deploy a new function"
+   -> "Via Editor". Name it exactly:   notify
+2. Delete the sample code, paste ALL of edge-function-notify.ts, press
+   "Deploy". (Keep "Verify JWT" ON.)
+3. Edge Functions -> "Secrets" (or Project Settings -> Edge Functions)
+   -> add these 3 secrets (values are in NOTIFICATION_KEYS.txt which I
+   gave you separately - never upload that file to GitHub):
+      VAPID_PUBLIC_KEY
+      VAPID_PRIVATE_KEY
+      VAPID_SUBJECT      (example: mailto:your-email@gmail.com)
+4. Both partners: open the app on the phone -> Settings -> Notifications
+   -> type your name -> "Turn on notifications" -> Allow.
+   Then press "Send test". You should get "Sent to 1 phone" and the
+   notification appears.
+5. Now every change (sale, expense, edit, delete, category, renovation,
+   month close/reopen) sends a message to the OTHER person's phone.
+   You do not get a message for your own changes.
+
+Tips
+- Android: install the app with Chrome "Install app" (already done).
+- iPhone: needs iOS 16.4+, and the app added to the Home Screen first.
+- If the other phone shows nothing: Settings -> Notifications must say
+  "On" on THAT phone, and phone settings must allow notifications for
+  the app / Chrome.
+- A phone that uninstalled the app is removed automatically.
+
+
+IMPORTANT SECURITY STEP (do once)
+---------------------------------
+Supabase -> Authentication -> Sign In / Providers (or Settings) ->
+turn OFF "Allow new users to sign up". Otherwise a stranger who finds
+your site could create an account and see your records. Your two
+accounts keep working.

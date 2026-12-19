@@ -114,9 +114,16 @@ The tab shows the grand total, this month's total and a total for every
 month. Renovation money is separate: it does not change profit, shares
 or HSL Bank.
 
+NOTIFICATIONS
+-------------
+Settings -> Notifications -> Turn on. Every change made by one partner
+sends a push message to the other partner's phone. See UPDATE_STEPS.txt
+(part C) for the one-time Supabase function setup.
+
 UPDATING AN EXISTING INSTALLATION
 ---------------------------------
-1. Supabase -> SQL Editor -> paste ALL of database.sql -> Run (safe to repeat)
+1. Supabase -> SQL Editor -> paste ALL of UPDATE_DATABASE.sql -> Run (safe to repeat)
+   (a brand new project uses database.sql instead)
    (needed for screenshots, Renovation, and HSL Bank on closed months)
 2. Replace the files on GitHub with the new ones (Vercel redeploys itself)
 3. Close and reopen the app on the phone (once or twice)

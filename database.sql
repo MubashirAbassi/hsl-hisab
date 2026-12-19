@@ -90,12 +90,24 @@ create table if not exists public.renovation_items (
   updated_at timestamptz not null default now()
 );
 
+-- Phones that receive change notifications
+create table if not exists public.push_subscriptions (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid default auth.uid(),
+  endpoint   text not null unique,
+  p256dh     text not null,
+  auth       text not null,
+  name       text,
+  created_at timestamptz not null default now()
+);
+
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.expense_categories to authenticated;
 grant select, insert, update, delete on public.daily_records      to authenticated;
 grant select, insert, update, delete on public.expense_items      to authenticated;
 grant select, insert, update, delete on public.month_closings     to authenticated;
 grant select, insert, update, delete on public.renovation_items   to authenticated;
+grant select, insert, update, delete on public.push_subscriptions to authenticated;
 
 -- 3. Row Level Security: only logged-in users can read or write ---
 alter table public.expense_categories enable row level security;
@@ -103,12 +115,14 @@ alter table public.daily_records      enable row level security;
 alter table public.expense_items      enable row level security;
 alter table public.month_closings     enable row level security;
 alter table public.renovation_items   enable row level security;
+alter table public.push_subscriptions enable row level security;
 
 drop policy if exists "auth_only" on public.expense_categories;
 drop policy if exists "auth_only" on public.daily_records;
 drop policy if exists "auth_only" on public.expense_items;
 drop policy if exists "auth_only" on public.month_closings;
 drop policy if exists "auth_only" on public.renovation_items;
+drop policy if exists "auth_only" on public.push_subscriptions;
 
 create policy "auth_only" on public.expense_categories
   for all to authenticated using (true) with check (true);
@@ -119,6 +133,8 @@ create policy "auth_only" on public.expense_items
 create policy "auth_only" on public.month_closings
   for all to authenticated using (true) with check (true);
 create policy "auth_only" on public.renovation_items
+  for all to authenticated using (true) with check (true);
+create policy "auth_only" on public.push_subscriptions
   for all to authenticated using (true) with check (true);
 
 -- Private storage for optional screenshots / receipts ---------------
